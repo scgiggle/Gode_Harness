@@ -1,6 +1,6 @@
 # Gode Harness
 
-参考 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 构建的 **AI 算法学习桌面工作台**。左侧选题，中间编码，右侧与 AI 协作。
+**面向力扣（LeetCode）的 AI 刷题桌面工作台**，参考 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 Agent 思想构建。集成力扣题库、代码编辑、运行提交和 AI 辅助学习：左侧选题，中间编码，右侧与 AI 协作。
 
 ![编码工作台](image/workbench.png)
 
