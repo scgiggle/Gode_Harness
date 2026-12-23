@@ -29,13 +29,17 @@ npm run dev
 
 ## 使用
 
-### 连接模型
+<details>
+<summary><strong>连接模型</strong></summary>
 
 左下角 **工作台设置 → 模型连接**，填写 API 地址、Key 和模型，点击 **测试连接 → 保存配置**。支持 Chat Completions 兼容服务。
 
 ![模型设置](image/model-settings.png)
 
-### 选题与提交
+</details>
+
+<details>
+<summary><strong>选题与提交</strong></summary>
 
 在题库搜索、筛选并打开题目。下方选择测试用例，点击三角按钮运行；编辑器右上角可正式提交，结果和历史记录在下方查看。**运行与提交需先登录力扣**。
 
@@ -45,7 +49,10 @@ npm run dev
 
 账号面板的 **快速同步** 更新最近提交涉及的题目，**完整同步** 校准全部题目状态。
 
-### AI 对话与代码修改
+</details>
+
+<details>
+<summary><strong>AI 对话与代码修改</strong></summary>
 
 可以直接问：`读取当前代码，检查边界条件，用 Diff 展示修改，等我确认后再应用。`
 
@@ -53,7 +60,10 @@ npm run dev
 
 点击 **接受修改** 才会应用。工具卡片可展开查看详情；右上角 **＋** 新建会话，历史按钮恢复旧对话。生成中可停止，也可发送补充要求。
 
-### 题解、笔记与错题
+</details>
+
+<details>
+<summary><strong>题解、笔记与错题</strong></summary>
 
 题目左侧切换 **题解**，点击条目在中间阅读，支持多语言代码、图片、视频和评论。
 
@@ -65,7 +75,10 @@ npm run dev
 | --- | --- |
 | ![题目笔记](image/problem-notes.png) | ![错题复盘](image/mistake-book.png) |
 
-### 相似题与学习记忆
+</details>
+
+<details>
+<summary><strong>相似题与学习记忆</strong></summary>
 
 最左侧 **官方相似题** 可直接打开关联题，也可让 AI 推荐 1–3 道并点击回答中的链接跳转。告诉助手 `以后用 Java，先给提示`，可在 **学习记忆** 查看和删除偏好。
 
@@ -73,7 +86,10 @@ npm run dev
 | --- | --- |
 | ![相似题](image/similar-problems.png) | ![学习记忆](image/learning-memory.png) |
 
-### Skill 与界面插件
+</details>
+
+<details>
+<summary><strong>Skill 与界面插件</strong></summary>
 
 打开最左侧 **Skill 库**，选择指令并点击 **在对话中使用**；也可直接输入 `/leetcode-coach 检查当前代码`。支持启停，本地 Skill 可删除。
 
@@ -84,6 +100,8 @@ npm run dev
 ![插件库与生成的计时器](image/plugin-library.png)
 
 核对审批参数并点击 **允许本次** 后安装。插件库可启停、删除和重新打开；支持独立标签页、悬浮窗口、聊天输入框上方和编辑器下方。
+
+</details>
 
 ## 技术与数据
 
