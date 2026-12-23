@@ -10,7 +10,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const temp = path.join(root, "node_modules", ".cache", "desktop-build");
 await mkdir(temp, { recursive: true });
 const electronDist = path.dirname(require("electron"));
-const target = process.argv.includes("--dir") ? "--dir" : "nsis";
+const target = process.argv.includes("--dir") ? "--dir"
+  : process.argv.includes("--portable") ? "portable" : "nsis";
 const builder = spawn(
   process.execPath,
   [

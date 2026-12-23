@@ -15,6 +15,7 @@
     "desktop:prepare": "node scripts/prepare-desktop.mjs",
     "desktop:pack": "npm run desktop:prepare && npm run build && node scripts/build-desktop.mjs --dir",
     "desktop:dist": "npm run desktop:prepare && npm run build && node scripts/build-desktop.mjs",
+    "desktop:portable": "npm run desktop:prepare && npm run build && node scripts/build-desktop.mjs --portable",
     "desktop:dist:mac": "node scripts/build-mac.mjs"
   },
   "dependencies": {
@@ -54,6 +55,7 @@
       "electron/**/*",
       "desktop-assets/*",
       "package.json",
+      "!electron/**/*.test.cjs",
       "!node_modules/**/*"
     ],
     "win": {
@@ -84,6 +86,10 @@
         { "from": "node_modules/.cache/desktop-runtime-darwin-${arch}/runtime", "to": "runtime" },
         { "from": "node_modules/.cache/desktop-runtime-darwin-${arch}/java-runtime.json", "to": "java-runtime.json" }
       ]
+    },
+    "portable": {
+      "artifactName": "Gode-Harness-Portable-${version}-${arch}.${ext}",
+      "requestExecutionLevel": "user"
     },
     "nsis": {
       "oneClick": false,

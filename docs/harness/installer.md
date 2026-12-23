@@ -12,6 +12,14 @@ npm run desktop:dist
 
 安装包生成在 `gode-workbench/release/`。内含 Electron、Java 后端和运行环境，使用者无需安装开发工具。安装后填写自己的模型配置、登录力扣即可使用。
 
+需要免安装、双击运行的单文件 EXE 时执行：
+
+```powershell
+npm run desktop:portable
+```
+
+产物为 `release/Gode-Harness-Portable-0.1.0-x64.exe`，已内置后端和 Java。首次打开会解压运行文件，速度可能稍慢；用户数据仍保存在下文的数据目录中。
+
 ## macOS
 
 ```bash

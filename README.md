@@ -113,6 +113,6 @@ npm run dev
 
 Windows 默认数据目录为 `D:\Gode Harness`，可用 `GODE_DATA_DIR` 修改。模型配置、登录状态和会话日志保存在本机，请勿上传。截图使用独立演示数据，不含个人账号或密钥。
 
-在 `gode-workbench` 执行 `npm run desktop:dist` 可生成 Windows 安装包。
+在 `gode-workbench` 执行 `npm run desktop:dist` 生成 Windows 安装包，或执行 `npm run desktop:portable` 生成免安装、双击运行的单文件 EXE。
 
 开源协议：[MIT](LICENSE)。
