@@ -45,13 +45,6 @@ npm run dev
 
 账号面板的 **快速同步** 更新最近提交涉及的题目，**完整同步** 校准全部题目状态。
 
-<details>
-<summary>力扣登录入口</summary>
-
-![力扣账号](image/leetcode-account.png)
-
-</details>
-
 ### AI 对话与代码修改
 
 可以直接问：`读取当前代码，检查边界条件，用 Diff 展示修改，等我确认后再应用。`
@@ -59,19 +52,6 @@ npm run dev
 ![代码修改确认](image/editor-diff.png)
 
 点击 **接受修改** 才会应用。工具卡片可展开查看详情；右上角 **＋** 新建会话，历史按钮恢复旧对话。生成中可停止，也可发送补充要求。
-
-<details>
-<summary>对话、工具详情与历史会话</summary>
-
-| AI 对话 | 工具详情 | 历史会话 |
-| --- | --- | --- |
-| ![AI 对话](image/ai-chat.png) | ![工具详情](image/tool-details.png) | ![历史会话](image/chat-history.png) |
-
-输入框上方可展开 Token 用量；Cache 已包含在输入中。
-
-![Token 用量](image/token-usage.png)
-
-</details>
 
 ### 题解、笔记与错题
 
@@ -104,15 +84,6 @@ npm run dev
 ![插件库与生成的计时器](image/plugin-library.png)
 
 核对审批参数并点击 **允许本次** 后安装。插件库可启停、删除和重新打开；支持独立标签页、悬浮窗口、聊天输入框上方和编辑器下方。
-
-<details>
-<summary>Skill 详情与安装审批</summary>
-
-| Skill 详情 | 插件审批 |
-| --- | --- |
-| ![Skill 详情](image/skill-detail.png) | ![安装审批](image/plugin-approval.png) |
-
-</details>
 
 ## 技术与数据
 
