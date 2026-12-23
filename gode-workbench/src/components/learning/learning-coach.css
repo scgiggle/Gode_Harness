@@ -1,0 +1,22 @@
+.automatic-review-status { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 8px 0 2px; color: var(--muted); font-size: var(--font-ui); }
+.automatic-review-status > span { overflow-wrap: anywhere; }
+.automatic-review-status button { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); padding: 3px 5px; border-radius: 4px; }
+.automatic-review-status button:hover { background: var(--hover); }
+.learning-sidebar-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+.learning-sidebar-body { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 12px; font-size: var(--font-ui); }
+.learning-sidebar-actions { display: flex; align-items: center; gap: 5px; }
+.learning-sidebar-actions .icon-button { width: 25px; height: 25px; }
+.learning-panel-context { color: var(--muted); line-height: 1.6; margin: 10px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.practice-recommendations { margin: 0 -12px; }
+.practice-recommendations .problem-row::before { content: ""; position: absolute; left: 22px; top: 0; bottom: 0; border-left: 1px solid var(--border); pointer-events: none; }
+.learning-caption { color: var(--faint); font-size: var(--font-ui); line-height: 1.7; margin: 7px 0; }
+.learning-memory-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.learning-memory-row > div { flex: 1; min-width: 0; }
+.learning-memory-row small { font-size: var(--font-ui); color: var(--faint); }
+.learning-memory-row p { margin: 3px 0; overflow-wrap: anywhere; line-height: 1.6; }
+.learning-memory-row .icon-button { flex-shrink: 0; width: 24px; height: 24px; }
+.follow-up-suggestions { display: flex; flex-direction: column; gap: 4px; margin: 0 0 9px; max-height: 136px; overflow: auto; }
+.follow-up-suggestions > button { text-align: left; color: var(--muted); font-size: var(--font-ui); border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px; line-height: 1.5; }
+.follow-up-suggestions > button:hover { color: var(--accent); background: var(--hover); border-color: var(--accent); }
+.follow-up-suggestions small { font-size: var(--font-ui); color: var(--faint); }
+.follow-up-suggestions small button { color: var(--accent); font-size: inherit; }

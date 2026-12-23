@@ -1,0 +1,10 @@
+{
+  "vendor": "Eclipse Temurin",
+  "version": "17.0.21+9",
+  "platform": "windows-x64",
+  "archive": "OpenJDK17U-jre_x64_windows_hotspot_17.0.21_9.zip",
+  "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jre_x64_windows_hotspot_17.0.21_9.zip",
+  "sha256": "fe4656bd78fb09812dc38c49da777f79cc33e7ee435a254be82f9e7f40d9d117",
+  "license": "GPL-2.0-with-classpath-exception",
+  "source": "https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21%2B9"
+}

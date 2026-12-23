@@ -1,0 +1,19 @@
+.editor-live { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.editor-live[hidden], .editor-diff-review[hidden] { display: none; }
+.editor-review-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex-shrink: 0; min-height: 37px; padding: 6px 10px; background: var(--accent-bg); border-bottom: 1px solid var(--border); font-size: var(--font-ui); }
+.editor-review-title { display: flex; align-items: center; gap: 6px; min-width: 60px; flex: 1; overflow: hidden; color: var(--text); }
+.editor-review-title > svg { flex-shrink: 0; color: var(--accent); }
+.editor-review-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-review-bar > button:not(.icon-button) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 25px; padding: 3px 8px; flex-shrink: 0; font-size: var(--font-ui); border: 1px solid var(--input-border); border-radius: 3px; background: var(--bg); color: var(--text); }
+.editor-review-bar > button:hover { border-color: var(--accent); color: var(--accent); }
+.editor-review-bar > .editor-review-toggle { border-color: transparent !important; background: transparent !important; color: var(--muted); }
+.editor-review-bar > .editor-review-accept { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; }
+.editor-review-bar > .editor-review-accept:hover { background: var(--accent-hover) !important; }
+.editor-diff-review { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.editor-diff-legend { display: flex; align-items: center; gap: 16px; flex-shrink: 0; min-height: 28px; padding: 4px 13px; color: var(--muted); border-bottom: 1px solid var(--border); font-size: var(--font-caption); }
+.editor-diff-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.editor-diff-legend i { width: 7px; height: 7px; border-radius: 1px; }
+.editor-diff-legend .diff-removed { background: #d95359; }
+.editor-diff-legend .diff-added { background: #2e9764; }
+.editor-diff-legend small { margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: inherit; }
+.editor-diff-monaco { flex: 1; min-height: 0; }

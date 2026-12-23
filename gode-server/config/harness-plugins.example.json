@@ -1,0 +1,35 @@
+{
+  "plugins": [
+    { "id": "tool-echo", "enabled": false },
+    {
+      "id": "subagents",
+      "enabled": true,
+      "config": {
+        "maxDepth": 1,
+        "maxConcurrent": 3,
+        "maxTasks": 32,
+        "timeoutMs": 180000,
+        "profiles": [
+          {
+            "id": "correctness",
+            "prompt": "检查算法正确性、边界条件和反例。说明依据，不修改代码，不声称执行了未运行的测试。",
+            "tools": ["skill", "read_skill_resource", "read_tool_result", "subagent", "fork_agent"],
+            "maxSteps": 12
+          },
+          {
+            "id": "complexity",
+            "prompt": "分析时间和空间复杂度，说明最坏情况、隐含开销和改进方向。不修改代码。",
+            "tools": ["skill", "read_skill_resource", "read_tool_result", "subagent", "fork_agent"],
+            "maxSteps": 12
+          },
+          {
+            "id": "test-cases",
+            "prompt": "设计最小反例和有区分度的测试用例，给出预期输出及理由。不声称已经执行。",
+            "tools": ["skill", "read_skill_resource", "read_tool_result", "subagent", "fork_agent"],
+            "maxSteps": 12
+          }
+        ]
+      }
+    }
+  ]
+}

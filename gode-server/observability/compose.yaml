@@ -1,0 +1,15 @@
+name: gode-observability
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.11.0
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - type: bind
+        source: ${GODE_OTEL_DATA_DIR:-D:/Gode Harness/observability}
+        target: /data
+        bind:
+          create_host_path: true
+    restart: unless-stopped

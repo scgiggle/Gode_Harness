@@ -1,0 +1,10 @@
+{
+  "vendor": "Eclipse Temurin",
+  "version": "17.0.21+9",
+  "platform": "darwin-x64",
+  "archive": "OpenJDK17U-jre_x64_mac_hotspot_17.0.21_9.tar.gz",
+  "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jre_x64_mac_hotspot_17.0.21_9.tar.gz",
+  "sha256": "890214eb4d6c88dc06f990d5a6a3b72b91d5dffab6a0a6d8cffb98468bf26181",
+  "license": "GPL-2.0-with-classpath-exception",
+  "source": "https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21%2B9"
+}
