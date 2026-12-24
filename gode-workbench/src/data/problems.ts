@@ -1,4 +1,5 @@
-export type Language = "java" | "python" | "javascript";
+/** 使用力扣的原始 langSlug；Python 和 Python3 是不同语言。 */
+export type Language = string;
 export type Difficulty = "简单" | "中等" | "困难";
 export type ProblemId = number | string;
 export interface ProblemSummary {
@@ -17,20 +18,11 @@ export interface Problem extends ProblemSummary {
   constraints: string[];
   hint: string;
   templates: Record<Language, string>;
+  languages: { slug: Language; name: string }[];
   contentHtml?: string;
   detailState?: "loading" | "ready" | "error" | "restricted";
   detailError?: string;
 }
 
-export const languageLabels: Record<Language, string> = {
-  java: "Java",
-  python: "Python",
-  javascript: "JavaScript",
-};
-export const fileNames: Record<Language, string> = {
-  java: "Solution.java",
-  python: "solution.py",
-  javascript: "solution.js",
-};
 export const difficultyClass = (difficulty: Difficulty) =>
   ({ 简单: "easy", 中等: "medium", 困难: "hard" })[difficulty];

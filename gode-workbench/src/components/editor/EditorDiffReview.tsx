@@ -3,6 +3,7 @@ import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import { Check, Columns2, FileCode2, X } from "lucide-react";
 import type { EditorProposal } from "../../lib/editor/types";
 import "./editor-diff.css";
+import { editorLanguage } from "../../lib/languages";
 
 export function EditorDiffReview({ proposal, theme, fontSize, visible, onToggle, onAccept, onReject }: {
   proposal: EditorProposal; theme: "light" | "dark"; fontSize: number; visible: boolean;
@@ -17,8 +18,8 @@ export function EditorDiffReview({ proposal, theme, fontSize, visible, onToggle,
     const frame = requestAnimationFrame(() => {
       if (!container.current) return;
       const current = settings.current;
-      const original = monaco.editor.createModel(proposal.base.content, proposal.base.language);
-      const modified = monaco.editor.createModel(proposal.content, proposal.base.language);
+      const original = monaco.editor.createModel(proposal.base.content, editorLanguage(proposal.base.language));
+      const modified = monaco.editor.createModel(proposal.content, editorLanguage(proposal.base.language));
       const instance = monaco.editor.createDiffEditor(container.current, {
         theme: current.theme === "dark" ? "gode-dark" : "gode-light", automaticLayout: true,
         readOnly: true, originalEditable: false, renderSideBySide: current.sideBySide,

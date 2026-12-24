@@ -1,5 +1,6 @@
 import DOMPurify from "dompurify";
 import type { Difficulty, Problem, ProblemSummary } from "../data/problems";
+import { availableLanguages } from "./languages";
 
 export interface CatalogStatus {
   service: string;
@@ -23,6 +24,7 @@ interface CatalogDetail {
   slug: string;
   contentHtml: string;
   templates: Record<string, string>;
+  languages?: { slug: string; name: string }[];
   sampleTestCase: string;
   hints: string[];
   available: boolean;
@@ -114,7 +116,8 @@ export function pendingProblem(item: ProblemSummary): Problem {
     examples: [],
     constraints: [],
     hint: "可在右侧对话中询问这道题的解题思路。",
-    templates: { java: "", python: "", javascript: "" },
+    templates: {},
+    languages: [],
     detailState: "loading",
   };
 }
@@ -188,16 +191,14 @@ export async function loadProblem(item: ProblemSummary): Promise<Problem> {
         "text/html",
       ).body.textContent || ""
     : "可在右侧对话中询问这道题的解题思路。";
+  const languages = availableLanguages(detail.templates, detail.languages);
   return {
     ...pendingProblem(item),
     contentHtml,
     examples,
     hint,
     detailState: detail.available ? "ready" : "restricted",
-    templates: {
-      java: detail.templates.java || "",
-      python: detail.templates.python3 || detail.templates.python || "",
-      javascript: detail.templates.javascript || "",
-    },
+    templates: Object.fromEntries(languages.map(({ value }) => [value, detail.templates[value]])),
+    languages: languages.map(({ value, label }) => ({ slug: value, name: label })),
   };
 }

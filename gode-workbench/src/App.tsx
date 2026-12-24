@@ -54,8 +54,9 @@ import { ModelSettingsPanel } from "./components/settings/ModelSettingsPanel";
 import { ProblemPanel } from "./components/ProblemPanel";
 import { ResizeHandle } from "./components/ResizeHandle";
 import { Select } from "./components/Select";
-import { difficultyClass, fileNames, languageLabels } from "./data/problems";
+import { difficultyClass } from "./data/problems";
 import type { Language, ProblemId } from "./data/problems";
+import { availableLanguages, isLanguageSlug, languageFileName, languageLabel, migrateLegacyPythonCodes, selectLanguage } from "./lib/languages";
 import { readStored, writeStored } from "./lib/storage";
 import { useProblemCatalog } from "./lib/useProblemCatalog";
 import { useLeetcodeAccount } from "./lib/useLeetcodeAccount";
@@ -95,7 +96,12 @@ export default function App() {
   const automaticReviews = useAutomaticReview(learningOwner, submission.entries, problems);
   const [reviewRequest, setReviewRequest] = useState<ReviewDraftRequest | null>(null);
   useEffect(() => { setReviewRequest(null); }, [learningOwner]);
-  const [language, setLanguage] = useState<Language>("java");
+  const [preferredLanguage, setPreferredLanguage] = useState<Language>(() => {
+    const stored = readStored("editor.language", "java");
+    return isLanguageSlug(stored) ? stored : "java";
+  });
+  const languageOptions = useMemo(() => problem ? availableLanguages(problem.templates, problem.languages) : [], [problem]);
+  const language = selectLanguage(languageOptions, preferredLanguage);
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     readStored("appearance.theme", "light"),
   );
@@ -103,7 +109,7 @@ export default function App() {
     readStored("appearance.editorFontSize", 12),
   );
   const [codes, setCodes] = useState<Record<string, string>>(() =>
-    readStored("codes", {}),
+    readStored<Record<string, string>>("codes.v2", migrateLegacyPythonCodes(readStored("codes", {}))),
   );
   const [editorResetVersion, setEditorResetVersion] = useState(0);
   const codeEditor = useRef<CodeEditorHandle>(null);
@@ -158,11 +164,11 @@ export default function App() {
     undefined,
   );
   const codeKey = problem ? `${problem.id}.${language}` : "";
-  const code = problem ? codes[codeKey] ?? problem.templates[language] : "";
+  const template = problem && Object.hasOwn(problem.templates, language) ? problem.templates[language] : "";
+  const code = problem ? codes[codeKey] ?? template : "";
   const editable = Boolean(
-    problem && (codes[codeKey] !== undefined ||
-    ((!problem.detailState || problem.detailState === "ready") &&
-      problem.templates[language])),
+    problem && (!problem.detailState || problem.detailState === "ready") &&
+    languageOptions.some(option => option.value === language),
   );
   function editorSnapshot(): EditorSnapshot {
     const snapshot = codeEditor.current?.snapshot();
@@ -179,12 +185,12 @@ export default function App() {
         throw Object.assign(new Error("代码、题目或语言已变化，未应用旧建议。请重新生成。"), { code: "EDITOR_VERSION_CONFLICT" });
       const previous = codesRef.current;
       const next = { ...previous, [codeKey]: content };
-      if (!writeStored("codes", next)) {
+      if (!writeStored("codes.v2", next)) {
         setStorageOK(false);
         throw Object.assign(new Error("本地保存失败，未应用修改。请检查磁盘空间。"), { code: "EDITOR_STORAGE_FAILED" });
       }
       try { codeEditor.current!.apply(base.baseVersion, content); }
-      catch (failure) { writeStored("codes", previous); throw failure; }
+      catch (failure) { writeStored("codes.v2", previous); throw failure; }
       codesRef.current = next; setCodes(next); setStorageOK(true);
       return editorSnapshot();
     },
@@ -280,8 +286,9 @@ export default function App() {
   }
 
   useEffect(() => {
-    setStorageOK(writeStored("codes", codes));
+    setStorageOK(writeStored("codes.v2", codes));
   }, [codes]);
+  useEffect(() => { writeStored("editor.language", preferredLanguage); }, [preferredLanguage]);
   useEffect(() => {
     writeStored("notes", notes);
   }, [notes]);
@@ -569,7 +576,7 @@ export default function App() {
         )}
         <main className="main-pane">
           <PluginEditorTabs
-            fileName={problem ? fileNames[language] : "编辑器"}
+            fileName={problem ? languageFileName(language) : "编辑器"}
             problemLabel={problem ? `${problem.id}. ${problem.title}` : ""}
             onSearch={() => setModal("search")}
             onSelectTab={() => setReadingActive(false)}
@@ -613,10 +620,9 @@ export default function App() {
                     label="编程语言"
                     className="language-select"
                     value={language}
-                    onChange={(value) => setLanguage(value as Language)}
-                    options={Object.entries(languageLabels).map(
-                      ([value, label]) => ({ value, label }),
-                    )}
+                    disabled={!languageOptions.length}
+                    onChange={setPreferredLanguage}
+                    options={languageOptions.length ? languageOptions : [{ value: language, label: problem.detailState === "loading" ? "加载中…" : "暂无语言" }]}
                   />
                   <span className="toolbar-divider" />
                   <button
@@ -636,7 +642,7 @@ export default function App() {
                     className="icon-button"
                     data-tooltip="重置当前代码"
                     aria-label="重置当前代码"
-                    disabled={!problem.templates[language]}
+                    disabled={!editable}
                     onClick={() => {
                       if (
                         window.confirm(
@@ -645,7 +651,7 @@ export default function App() {
                       ) {
                         setCodes((old) => ({
                           ...old,
-                          [codeKey]: problem.templates[language],
+                          [codeKey]: template,
                         }));
                         setEditorResetVersion((version) => version + 1);
                         notify("代码已恢复为初始模板");
@@ -680,7 +686,7 @@ export default function App() {
                       ? "正在加载代码模板…"
                       : problem.detailState === "error"
                         ? "题目详情加载失败，请在左侧重试。"
-                        : `此题暂无 ${languageLabels[language]} 模板，可在力扣查看对应语言。`}
+                        : `此题暂无可用的 ${languageLabel(language)} 模板，可在力扣查看对应语言。`}
                   </div>
                 )}
                 {editorTools.proposal && <EditorDiffReview proposal={editorTools.proposal} theme={theme} fontSize={fontSize}

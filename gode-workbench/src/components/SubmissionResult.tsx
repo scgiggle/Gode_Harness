@@ -11,7 +11,7 @@ import type {
   SubmissionState,
   ExecutionKind,
 } from "../lib/useLeetcodeSubmission";
-import { languageLabels } from "../data/problems";
+import { languageLabel } from "../lib/languages";
 import { SubmissionPerformance } from "./SubmissionPerformance";
 import type { ReactNode } from "react";
 
@@ -96,7 +96,7 @@ export function SubmissionResult({
                     : "力扣判题中…"
                   : result?.status || "请求未完成"}
             </strong>
-            <span>{languageLabels[state.language]}</span>
+            <span>{languageLabel(state.language)}</span>
             {running && state.ticket?.caseIndex !== undefined && <span>用例 {state.ticket.caseIndex + 1}</span>}
             {state.ticket && !running && (
               <span>#{state.ticket.submissionId}</span>

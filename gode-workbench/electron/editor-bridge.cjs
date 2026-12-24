@@ -62,7 +62,7 @@ function createEditorBridge(send) {
       if (!task.proposal) {
         if (result.status !== "read" || !string(result.documentId, 200) || !string(result.baseVersion, 200)
             || !string(result.content, 200000, true) || !string(result.problemSlug, 180)
-            || !string(result.title, 300) || !["java", "python", "javascript"].includes(result.language) || typeof result.editable !== "boolean")
+            || !string(result.title, 300) || typeof result.language !== "string" || !/^[a-z][a-z0-9_+-]{0,49}$/.test(result.language) || typeof result.editable !== "boolean")
           throw new Error("编辑器快照格式无效");
         let versions = observed.get(task.scope);
         if (!versions) observed.set(task.scope, versions = new Map());

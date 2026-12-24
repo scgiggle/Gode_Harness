@@ -22,7 +22,7 @@ public final class LeetcodeCatalogSource implements ProblemCatalogSource {
         """;
     private static final String DETAIL = """
         query detail($slug:String!) { question(titleSlug:$slug) {
-          titleSlug content translatedContent sampleTestCase hints codeSnippets { langSlug code }
+          titleSlug content translatedContent sampleTestCase hints codeSnippets { lang langSlug code }
         } }
         """;
     public LeetcodeCatalogSource(ObjectMapper json) { this.json = json; }
@@ -73,12 +73,22 @@ public final class LeetcodeCatalogSource implements ProblemCatalogSource {
     }
     @Override public Detail fetchDetail(String slug) throws Exception {
         JsonNode node = request(DETAIL, Map.of("slug", slug)).path("question");
+        return decodeDetail(slug, node);
+    }
+    static Detail decodeDetail(String slug, JsonNode node) {
         if (!node.isObject()) throw new NoSuchElementException("题目不存在或不可访问");
         Map<String, String> templates = new LinkedHashMap<>();
-        for (JsonNode code : node.path("codeSnippets")) templates.put(code.path("langSlug").asText(), code.path("code").asText());
+        List<CodeLanguage> languages = new ArrayList<>();
+        for (JsonNode code : node.path("codeSnippets")) {
+            String language = code.path("langSlug").asText();
+            if (!language.matches("[a-z][a-z0-9_+\\-]{0,49}") || !code.path("code").isTextual()
+                    || templates.containsKey(language)) continue;
+            templates.put(language, code.path("code").asText());
+            languages.add(new CodeLanguage(language, text(code, "lang", "langSlug")));
+        }
         List<String> hints = new ArrayList<>();
         for (JsonNode hint : node.path("hints")) hints.add(hint.asText());
         String content = text(node, "translatedContent", "content");
-        return new Detail(slug, content, Map.copyOf(templates), node.path("sampleTestCase").asText(""), List.copyOf(hints), !content.isBlank());
+        return new Detail(slug, content, Collections.unmodifiableMap(templates), node.path("sampleTestCase").asText(""), List.copyOf(hints), !content.isBlank(), languages);
     }
 }

@@ -15,12 +15,14 @@ export function Select({
   options,
   onChange,
   className = "",
+  disabled = false,
 }: {
   label: string;
   value: string;
   options: readonly SelectOption[];
   onChange: (value: string) => void;
   className?: string;
+  disabled?: boolean;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -38,6 +40,12 @@ export function Select({
     maxHeight: 300,
   });
   const selected = options[selectedIndex];
+  const optionValues = options.map(option => option.value).join("\0");
+
+  useEffect(() => {
+    setOpen(false);
+    setActive(selectedIndex);
+  }, [value, optionValues, disabled, selectedIndex]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -89,6 +97,7 @@ export function Select({
   }, [active, open]);
 
   function choose(index: number) {
+    if (disabled || !options[index]) return;
     onChange(options[index].value);
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
@@ -99,6 +108,7 @@ export function Select({
       <button
         ref={trigger}
         type="button"
+        disabled={disabled}
         className={`select-trigger ${open ? "is-open" : ""} ${className}`}
         role="combobox"
         aria-label={label}
@@ -165,7 +175,7 @@ export function Select({
         <span className="select-value">{selected?.label}</span>
         <ChevronDown size={14} className="select-chevron" />
       </button>
-      {open &&
+      {open && !disabled &&
         createPortal(
           <div
             ref={menu}

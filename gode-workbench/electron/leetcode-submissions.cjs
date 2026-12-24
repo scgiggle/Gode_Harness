@@ -1,4 +1,3 @@
-const LANGUAGES = { java: "java", python: "python3", javascript: "javascript" };
 const { createSubmissionHistory } = require("./leetcode-submission-history.cjs");
 const { collectRecentProgress } = require("./leetcode-progress.cjs");
 const { createRecentProblemProgressResolver } = require("./leetcode-progress-identities.cjs");
@@ -208,7 +207,7 @@ function createLeetcodeSubmissions({
     const { slug, language, code } = params || {};
     if (typeof slug !== "string" || !/^[a-zA-Z0-9-]{1,180}$/.test(slug))
       throw new Error("题目标识格式错误");
-    if (!Object.hasOwn(LANGUAGES, language))
+    if (typeof language !== "string" || !/^[a-z][a-z0-9_+-]{0,49}$/.test(language))
       throw new Error("不支持的提交语言");
     if (
       typeof code !== "string" ||
@@ -245,7 +244,7 @@ function createLeetcodeSubmissions({
         !/^\d+$/.test(String(question.questionId))
       )
         throw new Error("无法获取力扣内部题目 ID，请确认题目可访问");
-      const lang = LANGUAGES[language];
+      const lang = language;
       if (!question.codeSnippets?.some((snippet) => snippet.langSlug === lang))
         throw new Error("此题不支持当前编程语言，或当前账号无权提交");
       const caseIndex = kind === "run" && params.input === undefined ? (params.caseIndex ?? 0) : undefined;

@@ -4,8 +4,25 @@ import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/basic-languages/java/java.contribution.js";
 import "monaco-editor/esm/vs/basic-languages/python/python.contribution.js";
 import "monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/cpp/cpp.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/csharp/csharp.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/go/go.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/kotlin/kotlin.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/swift/swift.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/rust/rust.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/ruby/ruby.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/php/php.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/dart/dart.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/scala/scala.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/elixir/elixir.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/scheme/scheme.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/sql/sql.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/pgsql/pgsql.contribution.js";
+import "monaco-editor/esm/vs/basic-languages/shell/shell.contribution.js";
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker.js?worker";
 import type { Language } from "../data/problems";
+import { editorLanguage } from "../lib/languages";
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -138,7 +155,7 @@ export function CodeEditor({
       activeKey.current = initial.documentKey;
       const instance = monaco.editor.create(container.current, {
         value: initial.value,
-        language: initial.language,
+        language: editorLanguage(initial.language),
         theme: initial.theme === "dark" ? "gode-dark" : "gode-light",
         automaticLayout: true,
         fontFamily: '"Cascadia Code", "JetBrains Mono", Consolas, monospace',
@@ -191,7 +208,7 @@ export function CodeEditor({
     const next = settingsRef.current;
     if (instance.getValue() !== next.value) instance.setValue(next.value);
     if (instance.getModel())
-      monaco.editor.setModelLanguage(instance.getModel()!, next.language);
+      monaco.editor.setModelLanguage(instance.getModel()!, editorLanguage(next.language));
     activeKey.current = documentKey;
     documentEpoch.current++;
   }, [documentKey, resetVersion]);

@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { Language, Problem } from "../data/problems";
-import { fileNames } from "../data/problems";
+import { languageFileName } from "../lib/languages";
 import { useLoopChat, type LoopChatMessage } from "../lib/useLoopChat";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { ChatHistory } from "./ChatHistory";
@@ -311,7 +311,7 @@ export function ChatPanel({
             {includeCode && problem && (
               <span>
                 <Code2 size={12} />
-                {fileNames[language]}
+                {languageFileName(language)}
               </span>
             )}
           </div>
