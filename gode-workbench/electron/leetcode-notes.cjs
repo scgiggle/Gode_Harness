@@ -15,6 +15,8 @@ const DELETE = `mutation workbenchNoteDelete($noteId:ID!){noteDeleteUserNote(not
 const slugOk = value => typeof value === "string" && /^[a-zA-Z0-9_-]{1,240}$/.test(value);
 const idOk = value => typeof value === "string" && /^[A-Za-z0-9_+/=-]{1,160}$/.test(value);
 const hash = value => createHash("sha256").update(value).digest("hex");
+// 仅兼容换行表示和文末换行，不忽略正文空格、代码缩进、HTML 或内容截断。
+const sameContent = (left, right) => left.replace(/\r\n?/g, "\n").replace(/\n+$/, "") === right.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
 function noteOf(raw, targetId) {
   if (!raw || !idOk(raw.id) || raw.targetId !== targetId || raw.noteType !== "COMMON_QUESTION" ||
       typeof raw.content !== "string" || typeof raw.updatedAt !== "string") throw new Error("力扣笔记格式异常，请刷新后重试");
@@ -95,14 +97,56 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
     for (const note of rows) known.set(`${scope(owner)}:${slug}:${note.id}`, note);
     while (known.size > 1000) known.delete(known.keys().next().value);
   }
+  async function findNote(slug, targetId, noteId, owner, signal) {
+    for (let skip = 0; skip <= 2000;) {
+      const page = await readPage(slug, targetId, skip, owner, signal);
+      const note = page.rows.find(row => row.id === noteId);
+      if (note || !page.hasMore) return note;
+      skip = page.nextOffset;
+    }
+    throw new Error("笔记过多，无法完整核对，请到力扣页面查看");
+  }
+  async function reconcileSave(params, owner, signal) {
+    const { problemSlug, accountSlug, noteId, content, baseVersion } = params;
+    const operationKey = writeKey(owner, problemSlug, noteId);
+    const fingerprint = hash(JSON.stringify([content, noteId ? baseVersion : null]));
+    const pendingWrite = journal.pending(operationKey);
+    const receipt = journal.receipt(operationKey, fingerprint);
+    const unresolved = { accountSlug, problemSlug, status: "unresolved" };
+    if (pendingWrite && pendingWrite.fingerprint !== fingerprint) return unresolved;
+    if (!pendingWrite && !receipt) return unresolved;
+    const targetId = await target(problemSlug, owner, signal);
+    let matches = [];
+    const expectedId = receipt?.noteId || noteId;
+    if (expectedId) {
+      const note = await findNote(problemSlug, targetId, expectedId, owner, signal);
+      if (note && sameContent(note.content, content)) matches = [note];
+    } else {
+      // 新建响应丢失时，只在完整列表中有唯一正文匹配时恢复，不猜测、不再次写入。
+      for (let skip = 0; skip <= 2000;) {
+        const page = await readPage(problemSlug, targetId, skip, owner, signal);
+        matches.push(...page.rows.filter(note => sameContent(note.content, content)));
+        if (matches.length > 1) return unresolved;
+        if (!page.hasMore) break;
+        if (page.nextOffset > 2000) return unresolved;
+        skip = page.nextOffset;
+      }
+    }
+    if (matches.length !== 1) return unresolved;
+    same(owner);
+    const note = matches[0];
+    journal.confirm(operationKey, fingerprint, note.id);
+    remember(owner, problemSlug, [note]);
+    return { accountSlug, problemSlug, status: "saved", recovered: true, note };
+  }
   async function perform(action, params, signal, independent) {
     if (disposed) throw new Error("力扣笔记服务已关闭");
     const { accountSlug, problemSlug, offset = 0, noteId, content, baseVersion } = params;
-    if (!slugOk(accountSlug) || !slugOk(problemSlug) || !["list", "save", "delete", "acknowledge"].includes(action) ||
+    if (!slugOk(accountSlug) || !slugOk(problemSlug) || !["list", "save", "delete", "acknowledge", "reconcile"].includes(action) ||
       (noteId !== undefined && !idOk(noteId)) ||
       !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000 ||
       (action === "delete" && (!idOk(noteId) || typeof baseVersion !== "string" || !/^[a-f0-9]{64}$/.test(baseVersion))) ||
-      (action === "save" && (typeof content !== "string" || content.length > 200000 ||
+      (["save", "reconcile"].includes(action) && (typeof content !== "string" || content.length > 200000 ||
         (noteId !== undefined && (!idOk(noteId) || typeof baseVersion !== "string" || !/^[a-f0-9]{64}$/.test(baseVersion))))))
       throw new Error("力扣笔记参数错误");
     const owner = action !== "list" ? await verifyAccount() : currentAccount() || await verifyAccount();
@@ -110,6 +154,12 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
     same(owner);
     signal.throwIfAborted();
     const key = `${scope(owner)}:${problemSlug}`;
+    if (action === "reconcile") {
+      if (writes.has(key)) throw new Error("笔记仍在保存，请稍后核对");
+      writes.add(key);
+      try { return await reconcileSave(params, owner, signal); }
+      finally { writes.delete(key); }
+    }
     if (action === "acknowledge") {
       if (writes.has(key)) throw new Error("笔记仍在保存，请等待本次操作结算后再核对");
       journal.acknowledge(writeKey(owner, problemSlug, noteId));
@@ -189,7 +239,7 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
           const note = page.rows.find(row => row.id === receipt.noteId);
           if (note) {
             remember(owner, problemSlug, [note]);
-            if (note.content !== content) return { accountSlug, problemSlug, status: "conflict", note };
+            if (!sameContent(note.content, content)) return { accountSlug, problemSlug, status: "conflict", note };
             return { accountSlug, problemSlug, status: "saved", recovered: true, note };
           }
           if (!page.hasMore) break;
@@ -220,8 +270,14 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
       const result = await graphql(noteId ? UPDATE : CREATE, noteId ? { content, noteId, summary } : { content, targetId, summary }, problemSlug, owner, true, signal, () => { mutationSent = true; });
       const saved = noteId ? result.noteUpdateUserNote : result.noteCreateCommonNote;
       if (saved?.ok !== true || !saved.note) throw new Error("力扣尚未确认笔记保存成功，请刷新后核对，勿重复创建");
-      const note = noteOf(saved.note, targetId);
-      if ((noteId && note.id !== noteId) || note.content !== content) throw new Error("力扣返回的笔记与本次保存不一致，请刷新后核对");
+      let note = noteOf(saved.note, targetId);
+      if (noteId && note.id !== noteId) throw new Error("力扣返回的笔记标识与本次保存不一致，请刷新后核对");
+      if (!sameContent(note.content, content)) {
+        // mutation 回传可能滞后；只回查该笔记，不重新提交，也不接受正文被截断。
+        const persisted = await findNote(problemSlug, targetId, note.id, owner, signal);
+        if (!persisted || !sameContent(persisted.content, content)) throw new Error("力扣返回的笔记与本次保存不一致，请刷新后核对");
+        note = persisted;
+      }
       same(owner); remember(owner, problemSlug, [note]);
       journal.confirm(operationKey, operationFingerprint, note.id); marked = false;
       return { accountSlug, problemSlug, status: "saved", note };

@@ -114,9 +114,6 @@ export default function App() {
   const [editorResetVersion, setEditorResetVersion] = useState(0);
   const codeEditor = useRef<CodeEditorHandle>(null);
   const codesRef = useRef(codes); codesRef.current = codes;
-  const [notes, setNotes] = useState<Record<string, string>>(() =>
-    readStored("notes", {}),
-  );
   const [localBookmarks, setLocalBookmarks] = useState<ProblemId[]>(() =>
     readStored("bookmarks", []),
   );
@@ -289,9 +286,6 @@ export default function App() {
     setStorageOK(writeStored("codes.v2", codes));
   }, [codes]);
   useEffect(() => { writeStored("editor.language", preferredLanguage); }, [preferredLanguage]);
-  useEffect(() => {
-    writeStored("notes", notes);
-  }, [notes]);
   useEffect(() => {
     writeStored("bookmarks", localBookmarks);
   }, [localBookmarks]);
@@ -531,7 +525,6 @@ export default function App() {
                   bookmarkError={account.user ? favorites.error : undefined}
                   solved={solved.includes(problem.id)}
                   officialStatus={officialProgress.get(problem.slug)}
-                  note={notes[problem.id] ?? ""}
                   onBack={() => setSidebarView("list")}
                   onPrevious={() => selectProblem(problems[activeIndex - 1].id)}
                   onNext={() => selectProblem(problems[activeIndex + 1].id)}
@@ -551,9 +544,6 @@ export default function App() {
                   onOpenSolution={(solution) => {
                     activateCode(); setReadingSolution(solution); setReadingActive(true);
                   }}
-                  onNote={(note) =>
-                    setNotes((old) => ({ ...old, [problem.id]: note }))
-                  }
                 />
               )}
             </div>
@@ -997,8 +987,8 @@ export default function App() {
           <p className="help-note">
             题库来源为
             {catalog.ready ? "力扣公开目录，详情按需缓存" : "力扣公开目录，当前尚未加载"}
-            。代码、本地笔记和聊天保存在
-            {isDesktop ? "桌面应用的本机数据目录" : "当前浏览器"}，登录后的收藏同步力扣默认收藏夹。AI 对话连接
+            。代码和聊天保存在
+            {isDesktop ? "桌面应用的本机数据目录" : "当前浏览器"}，笔记保存在力扣，收藏同步力扣默认收藏夹。AI 对话连接
             Java Loop，运行及提交通过力扣完成。
           </p>
           {problem && <a

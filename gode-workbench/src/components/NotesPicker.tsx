@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, RefreshCw, Search, Trash2 } from "lucide-react";
 
-export interface NoteOption { id: string; title: string; deleteKind?: "cloud" | "local" | "draft" }
+export interface NoteOption { id: string; title: string; deleteKind?: "cloud" | "draft" }
 
 export function NotesPicker({ options, selected, disabled, loading, hasMore, error, onSelect, onRefresh, onMore, onDelete }: {
   options: NoteOption[];
@@ -109,7 +109,6 @@ export function NotesPicker({ options, selected, disabled, loading, hasMore, err
       </div>
       {confirmDelete && <div className="chat-history-confirm" role="group" aria-label="确认删除笔记">
         <p>{confirmDelete.deleteKind === "cloud" ? `删除“${confirmDelete.title}”？力扣笔记及其本地草稿都会删除，无法恢复。`
-          : confirmDelete.deleteKind === "local" ? "清空本地笔记？此操作无法恢复，不影响力扣笔记。"
           : `删除“${confirmDelete.title}”？只删除本地草稿，不影响力扣笔记。`}</p>
         <div><button disabled={removing} onClick={() => setConfirmDelete(null)}>取消</button>
           <button className="chat-history-confirm-delete" disabled={disabled || loading || removing} onClick={() => void remove()}>

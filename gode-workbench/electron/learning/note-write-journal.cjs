@@ -37,6 +37,7 @@ function createNoteWriteJournal(file) {
   }
   return {
     has(key) { load(); return Object.hasOwn(rows, key); },
+    pending(key) { load(); return rows[key] ? { ...rows[key] } : undefined; },
     begin(key, fingerprint) { load(); change({ ...rows, [key]: { fingerprint, startedAt: Date.now() } }); },
     receipt(key, fingerprint) { load(); return rows[receiptKey(key, fingerprint)]; },
     confirm(key, fingerprint, noteId) {

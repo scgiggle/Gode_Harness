@@ -133,6 +133,88 @@ test("创建和修改发送固定 mutation、Markdown 原文及 CSRF", async () 
   assert.deepEqual(f.requests.at(-1).variables, { noteId: page.rows[0].id, content: "更新", summary: "更新" });
   f.service.dispose();
 });
+
+test("力扣规范化换行后保存成功，使用返回正文和实际版本，不重复写入", async () => {
+  const f = fixture(), content = "## 思路\r\n\r\n    code\r\n";
+  const canonical = "## 思路\n\n    code\n\n";
+  f.respond(body => body.query.startsWith("mutation") ? Response.json({ data: {
+    noteCreateCommonNote: { ok: true, note: rawNote({ id: "normalized", content: canonical }) },
+  } }) : undefined);
+  const result = await f.service.request("save", { ...params, content });
+  assert.equal(result.status, "saved"); assert.equal(result.note.content, canonical);
+  f.rows([rawNote({ id: "normalized", content: canonical })]);
+  assert.equal((await f.service.request("save", { ...params, content })).recovered, true);
+  assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+  f.service.dispose();
+});
+
+test("保存回传滞后时只读核对该笔记，核对成功后返回实际云端正文", async () => {
+  const f = fixture(), content = "已经保存的新正文";
+  f.respond(body => {
+    if (!body.query.startsWith("mutation")) return;
+    f.rows([rawNote({ id: "created", content })]);
+    return Response.json({ data: { noteCreateCommonNote: { ok: true, note: rawNote({ id: "created", content: "旧的回传" }) } } });
+  });
+  const result = await f.service.request("save", { ...params, content });
+  assert.equal(result.note.content, content);
+  assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+  assert.ok(f.requests.at(-1).query.includes("workbenchNotes("));
+  assert.deepEqual((await f.open()).uncertainWrites, []);
+  f.service.dispose();
+});
+
+test("已保存但响应丢失：重启后刷新核对唯一正文，解除未知状态，不创建第二篇", async () => {
+  const fs = require("node:fs/promises"), path = require("node:path");
+  const dir = await fs.mkdtemp(path.join(require("node:os").tmpdir(), "gode-note-reconcile-"));
+  const journalPath = path.join(dir, "journal.json"), content = "用户的笔记\r\n    保留缩进\r\n";
+  const f = fixture({ journalPath });
+  f.respond(body => { if (body.query.startsWith("mutation")) throw new Error("response lost"); });
+  await assert.rejects(f.service.request("save", { ...params, content }), e => e.code === "TOOL_OUTCOME_UNKNOWN");
+  f.service.dispose();
+  const g = fixture({ journalPath }); g.rows([rawNote({ id: "persisted", content: "用户的笔记\n    保留缩进\n" })]);
+  assert.deepEqual((await g.open()).uncertainWrites, ["new"]);
+  const recovered = await g.service.request("reconcile", { ...params, content });
+  assert.equal(recovered.status, "saved"); assert.equal(recovered.note.id, "persisted");
+  assert.equal(recovered.recovered, true);
+  assert.deepEqual((await g.open()).uncertainWrites, []);
+  assert.equal(g.requests.filter(r => r.query.startsWith("mutation")).length, 0);
+  assert.equal((await g.service.request("save", { ...params, content })).recovered, true);
+  assert.equal(g.requests.filter(r => r.query.startsWith("mutation")).length, 0);
+  g.service.dispose();
+});
+
+test("正文被截断、缩进被改、同名同内容多篇或草稿变更，不猜测保存成功", async () => {
+  for (const rows of [
+    [rawNote({ content: "abc" })],
+    [rawNote({ content: "abc\ncode" })],
+    [rawNote({ id: "a", content: "abc\n    code" }), rawNote({ id: "b", content: "abc\n    code" })],
+  ]) {
+    const f = fixture(), content = "abc\n    code";
+    f.respond(body => { if (body.query.startsWith("mutation")) throw new Error("response lost"); });
+    await assert.rejects(f.service.request("save", { ...params, content }));
+    f.rows(rows);
+    assert.equal((await f.service.request("reconcile", { ...params, content })).status, "unresolved");
+    assert.equal((await f.service.request("reconcile", { ...params, content: "其他草稿" })).status, "unresolved");
+    assert.ok((await f.open()).uncertainWrites.includes("new"));
+    assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+    f.service.dispose();
+  }
+});
+
+test("更新结果未知后按原版本核对，保留跨设备变化保护且不再次发送保存", async () => {
+  const f = fixture(), note = (await f.open()).rows[0], content = "更新后的笔记";
+  f.respond(body => { if (body.query.startsWith("mutation")) throw new Error("response lost"); });
+  const args = { ...params, noteId: note.id, baseVersion: note.version, content };
+  await assert.rejects(f.service.request("save", args));
+  f.rows([rawNote({ content: "其他设备的内容" })]);
+  assert.equal((await f.service.request("reconcile", args)).status, "unresolved");
+  f.rows([rawNote({ content, updatedAt: "2026-11-11T00:00:00Z" })]);
+  const recovered = await f.service.request("reconcile", args);
+  assert.equal(recovered.status, "saved"); assert.notEqual(recovered.note.version, note.version);
+  assert.deepEqual((await f.open()).uncertainWrites, []);
+  assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+  f.service.dispose();
+});
 test("检测其他设备修改时返回冲突，不发送写入请求", async () => {
   const f = fixture(), page = await f.open(); f.rows([rawNote({ content: "其他设备的新内容" })]);
   const result = await f.service.request("save", { ...params, content: "本地草稿", noteId: page.rows[0].id, baseVersion: page.rows[0].version });

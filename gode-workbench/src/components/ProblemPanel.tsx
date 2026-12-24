@@ -16,14 +16,12 @@ export function ProblemPanel({
   bookmarkError,
   solved,
   officialStatus,
-  note,
   onBack,
   onPrevious,
   onNext,
   onBookmark,
   onSolved,
   onHint,
-  onNote,
   onRetry,
   accountScope,
   accountSlug,
@@ -39,14 +37,12 @@ export function ProblemPanel({
   bookmarkError?: string;
   solved: boolean;
   officialStatus?: LeetcodeProgress;
-  note: string;
   onBack: () => void;
   onPrevious: () => void;
   onNext: () => void;
   onBookmark: () => void;
   onSolved: () => void;
   onHint: () => void;
-  onNote: (note: string) => void;
   onRetry: () => void;
   accountScope: string;
   accountSlug?: string;
@@ -133,7 +129,7 @@ export function ProblemPanel({
           onClick={() => setTab("notes")}
         >
           <Braces size={14} />
-          笔记{note && <span className="note-dot" />}
+          笔记
         </button>
       </div>
       <div
@@ -160,7 +156,7 @@ export function ProblemPanel({
             problemSlug={problem.slug} selectedSlug={selectedSolution} onOpen={onOpenSolution} />
         ) : (
           <ProblemNotes key={`${problem.slug}:${accountScope}`} problemSlug={problem.slug}
-            accountSlug={accountSlug} localNote={note} onLocalNote={onNote} onLogin={onLogin} />
+            accountSlug={accountSlug} onLogin={onLogin} />
         )}
       </div>
     </aside>

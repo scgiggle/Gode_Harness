@@ -91,6 +91,9 @@ interface Window {
       action: "save", params: import("./lib/useLeetcodeNotes").NoteSaveParams,
     ): Promise<import("./lib/useLeetcodeNotes").LeetcodeNoteSave>;
     leetcodeNotes(
+      action: "reconcile", params: import("./lib/useLeetcodeNotes").NoteSaveParams,
+    ): Promise<import("./lib/useLeetcodeNotes").LeetcodeNoteReconcile>;
+    leetcodeNotes(
       action: "delete", params: import("./lib/useLeetcodeNotes").NoteDeleteParams,
     ): Promise<import("./lib/useLeetcodeNotes").LeetcodeNoteDelete>;
     leetcodeNotes(

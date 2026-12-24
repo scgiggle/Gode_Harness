@@ -23,6 +23,7 @@ export interface LeetcodeNoteSave {
   note: LeetcodeNote;
   recovered?: boolean;
 }
+export type LeetcodeNoteReconcile = LeetcodeNoteSave | { accountSlug: string; problemSlug: string; status: "unresolved" };
 export interface NoteSaveParams {
   accountSlug: string;
   problemSlug: string;
@@ -65,6 +66,7 @@ export function useLeetcodeNotes(problemSlug: string, accountSlug?: string) {
         ? [...new Set([...(previous.uncertainWrites ?? []), ...(result.uncertainWrites ?? [])])] : result.uncertainWrites, rows: offset && previous
         ? [...new Map([...previous.rows, ...result.rows].map(row => [row.id, row])).values()]
         : result.rows }));
+      return result;
     } catch (cause) { if (alive.current) setError(errorText(cause)); }
     finally { readBusy.current = false; if (alive.current) setLoading(false); }
   }, [accountSlug, problemSlug]);
@@ -108,6 +110,23 @@ export function useLeetcodeNotes(problemSlug: string, accountSlug?: string) {
       setError(""); return true;
     } catch (cause) { if (alive.current) setError(errorText(cause)); return false; }
   }
+  async function reconcile(content: string, noteId?: string, baseVersion?: string) {
+    if (!accountSlug || writeBusy.current || readBusy.current) return;
+    const bridge = window.godeDesktop?.leetcodeNotes;
+    if (!bridge) return;
+    writeBusy.current = true; setSaving(true);
+    try {
+      const result = await bridge("reconcile", { accountSlug, problemSlug, content, noteId, baseVersion });
+      if (!alive.current || result.accountSlug !== accountSlug || result.problemSlug !== problemSlug) return;
+      if (result.status === "saved") {
+        setError("");
+        setPage(previous => previous ? { ...previous, rows: [result.note, ...previous.rows.filter(note => note.id !== result.note.id)],
+          uncertainWrites: previous.uncertainWrites?.filter(id => id !== (noteId || "new")) } : previous);
+      }
+      return result;
+    } catch (cause) { if (alive.current) setError(errorText(cause)); }
+    finally { writeBusy.current = false; if (alive.current) setSaving(false); }
+  }
   async function remove(noteId: string, baseVersion: string) {
     if (!accountSlug || writeBusy.current || readBusy.current) return;
     const bridge = window.godeDesktop?.leetcodeNotes;
@@ -134,5 +153,5 @@ export function useLeetcodeNotes(problemSlug: string, accountSlug?: string) {
       }
     } finally { writeBusy.current = false; if (alive.current) setSaving(false); }
   }
-  return { page, loading, saving, error, load, save, remove, acknowledge };
+  return { page, loading, saving, error, load, save, remove, acknowledge, reconcile };
 }
