@@ -148,6 +148,55 @@ test("力扣规范化换行后保存成功，使用返回正文和实际版本�
   f.service.dispose();
 });
 
+test("保存和回执恢复接受当前题目链接前缀，返回云端原文且不重复写入", async () => {
+  for (const updating of [false, true]) {
+    const f = fixture(), original = (await f.open()).rows[0];
+    const content = "11111\r\n    code\r\n", canonical = "[1. 两数之和](/problems/two-sum/) 11111\n    code\n";
+    const id = updating ? original.id : "prefixed";
+    const args = { ...params, content, ...(updating ? { noteId: id, baseVersion: original.version } : {}) };
+    f.respond(body => body.query.startsWith("mutation") ? Response.json({ data: {
+      [updating ? "noteUpdateUserNote" : "noteCreateCommonNote"]: { ok: true, note: rawNote({ id, content: canonical }) },
+    } }) : undefined);
+    const saved = await f.service.request("save", args);
+    assert.equal(saved.status, "saved"); assert.equal(saved.note.content, canonical);
+    f.rows([rawNote({ id, content: canonical })]);
+    assert.equal((await f.service.request("save", args)).recovered, true);
+    assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+    f.service.dispose();
+  }
+});
+
+test("旧的未知保存可只读核对带题目链接的正文，不再次保存", async () => {
+  const f = fixture(), content = "11111", canonical = "[1. 两数之和](/problems/two-sum/) 11111";
+  f.respond(body => { if (body.query.startsWith("mutation")) throw new Error("response lost"); });
+  await assert.rejects(f.service.request("save", { ...params, content }), e => e.code === "TOOL_OUTCOME_UNKNOWN");
+  f.rows([rawNote({ id: "persisted", content: canonical })]);
+  const recovered = await f.service.request("reconcile", { ...params, content });
+  assert.equal(recovered.status, "saved"); assert.equal(recovered.note.content, canonical);
+  assert.deepEqual((await f.open()).uncertainWrites, []);
+  assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+  f.service.dispose();
+});
+
+test("题目链接不能掩盖正文变化、错误题目或多个前缀", async () => {
+  const prefix = "[1. 两数之和](/problems/two-sum/) ", content = "abc\n    code";
+  for (const actual of [
+    "[36. 有效的数独](/problems/valid-sudoku/) " + content,
+    prefix + "abc\ncode", prefix + "abc", prefix + prefix + content,
+    prefix + " " + content, prefix + "<p>" + content + "</p>",
+  ]) {
+    const f = fixture();
+    f.respond(body => body.query.startsWith("mutation") ? Response.json({ data: {
+      noteCreateCommonNote: { ok: true, note: rawNote({ content: actual }) },
+    } }) : undefined);
+    f.rows([rawNote({ content: actual })]);
+    await assert.rejects(f.service.request("save", { ...params, content }), e => e.code === "TOOL_OUTCOME_UNKNOWN");
+    assert.equal((await f.service.request("reconcile", { ...params, content })).status, "unresolved");
+    assert.equal(f.requests.filter(r => r.query.startsWith("mutation")).length, 1);
+    f.service.dispose();
+  }
+});
+
 test("保存回传滞后时只读核对该笔记，核对成功后返回实际云端正文", async () => {
   const f = fixture(), content = "已经保存的新正文";
   f.respond(body => {

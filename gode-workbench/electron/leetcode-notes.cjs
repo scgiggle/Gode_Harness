@@ -17,6 +17,12 @@ const idOk = value => typeof value === "string" && /^[A-Za-z0-9_+/=-]{1,160}$/.t
 const hash = value => createHash("sha256").update(value).digest("hex");
 // 仅兼容换行表示和文末换行，不忽略正文空格、代码缩进、HTML 或内容截断。
 const sameContent = (left, right) => left.replace(/\r\n?/g, "\n").replace(/\n+$/, "") === right.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+// 力扣会在正文前添加关联题目链接；仅接受当前题目的一个前缀，正文仍严格核对。
+function matchesSavedContent(actual, expected, problemSlug) {
+  if (sameContent(actual, expected)) return true;
+  const prefix = /^\[\d+\. [^\]\r\n]+\]\(\/problems\/([a-zA-Z0-9_-]+)\/\) /.exec(actual);
+  return !!prefix && prefix[1] === problemSlug && sameContent(actual.slice(prefix[0].length), expected);
+}
 function noteOf(raw, targetId) {
   if (!raw || !idOk(raw.id) || raw.targetId !== targetId || raw.noteType !== "COMMON_QUESTION" ||
       typeof raw.content !== "string" || typeof raw.updatedAt !== "string") throw new Error("力扣笔记格式异常，请刷新后重试");
@@ -120,12 +126,12 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
     const expectedId = receipt?.noteId || noteId;
     if (expectedId) {
       const note = await findNote(problemSlug, targetId, expectedId, owner, signal);
-      if (note && sameContent(note.content, content)) matches = [note];
+      if (note && matchesSavedContent(note.content, content, problemSlug)) matches = [note];
     } else {
       // 新建响应丢失时，只在完整列表中有唯一正文匹配时恢复，不猜测、不再次写入。
       for (let skip = 0; skip <= 2000;) {
         const page = await readPage(problemSlug, targetId, skip, owner, signal);
-        matches.push(...page.rows.filter(note => sameContent(note.content, content)));
+        matches.push(...page.rows.filter(note => matchesSavedContent(note.content, content, problemSlug)));
         if (matches.length > 1) return unresolved;
         if (!page.hasMore) break;
         if (page.nextOffset > 2000) return unresolved;
@@ -239,7 +245,7 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
           const note = page.rows.find(row => row.id === receipt.noteId);
           if (note) {
             remember(owner, problemSlug, [note]);
-            if (!sameContent(note.content, content)) return { accountSlug, problemSlug, status: "conflict", note };
+            if (!matchesSavedContent(note.content, content, problemSlug)) return { accountSlug, problemSlug, status: "conflict", note };
             return { accountSlug, problemSlug, status: "saved", recovered: true, note };
           }
           if (!page.hasMore) break;
@@ -272,10 +278,10 @@ function createLeetcodeNotes({ accountSession, currentAccount, verifyAccount, co
       if (saved?.ok !== true || !saved.note) throw new Error("力扣尚未确认笔记保存成功，请刷新后核对，勿重复创建");
       let note = noteOf(saved.note, targetId);
       if (noteId && note.id !== noteId) throw new Error("力扣返回的笔记标识与本次保存不一致，请刷新后核对");
-      if (!sameContent(note.content, content)) {
+      if (!matchesSavedContent(note.content, content, problemSlug)) {
         // mutation 回传可能滞后；只回查该笔记，不重新提交，也不接受正文被截断。
         const persisted = await findNote(problemSlug, targetId, note.id, owner, signal);
-        if (!persisted || !sameContent(persisted.content, content)) throw new Error("力扣返回的笔记与本次保存不一致，请刷新后核对");
+        if (!persisted || !matchesSavedContent(persisted.content, content, problemSlug)) throw new Error("力扣返回的笔记与本次保存不一致，请刷新后核对");
         note = persisted;
       }
       same(owner); remember(owner, problemSlug, [note]);
